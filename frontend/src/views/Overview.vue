@@ -6,6 +6,7 @@
         <p class="page-desc">汇总各业务模块的关键指标，先看总量再看异常。</p>
       </div>
       <div class="page-actions">
+        <router-link to="/visit-desk" class="btn primary">到访办理台</router-link>
         <router-link to="/cross" class="btn">跨模块联动看板</router-link>
       </div>
     </header>

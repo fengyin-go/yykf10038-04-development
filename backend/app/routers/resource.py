@@ -96,3 +96,25 @@ def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResu
     service = require_service(module)
     entry, message = service.run_action(entry_id, payload.action.strip())
     return ActionResult(ok=entry is not None, message=message, entry=entry)
+
+
+@router.post("/{module}/{entry_id}/visit-actions", response_model=ActionResult)
+def run_visit_action(
+    module: str, entry_id: int, payload: ActionPayload | None = None
+) -> ActionResult:
+    """访客管理/社区共管的到访联动动作：办理签到、转至开放片区。"""
+    if module != "tourism":
+        raise HTTPException(status_code=404, detail=f"模块 {module} 不支持到访联动动作")
+    from app.services.visit_desk_cross import tourism_checkin, tourism_transfer
+
+    service = require_service(module)
+    action = (payload.action if payload else "").strip() or "办理签到"
+    if action in ("办理签到", "签到", "checkin"):
+        result, message = tourism_checkin(entry_id)
+    elif action in ("转至开放片区", "转区", "transfer"):
+        target = (payload.remark if payload and payload.remark else "west").strip()
+        result, message = tourism_transfer(entry_id, target)
+    else:
+        return ActionResult(ok=False, message=f"未知到访动作：{action}")
+    entry = service.get_entry(entry_id)
+    return ActionResult(ok=result is not None, message=message, entry=entry)
